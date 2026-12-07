@@ -39,6 +39,13 @@ esac
 [ -x /opt/homebrew/bin/brew ] && eval "$(/opt/homebrew/bin/brew shellenv)" 2>/dev/null
 [ -x /usr/local/bin/brew ] && eval "$(/usr/local/bin/brew shellenv)" 2>/dev/null
 [ -d "$HOME/.npm-global/bin" ] && export PATH="$HOME/.npm-global/bin:$PATH"
+# Windows sem WSL: install-statusline.ps1 deixa jq + statusline nesta pasta
+SL_CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+if [ "$IS_WIN_NATIVE" -eq 1 ]; then
+  SL_CONFIG_DIR="$(cygpath -u "$SL_CONFIG_DIR")"
+fi
+WIN_SL_DIR="$SL_CONFIG_DIR/statusline-pg"
+[ "$IS_WIN_NATIVE" -eq 1 ] && [ -d "$WIN_SL_DIR" ] && export PATH="$WIN_SL_DIR:$PATH"
 # nvm (comum no WSL)
 if [ -s "$HOME/.nvm/nvm.sh" ]; then
   # shellcheck disable=SC1090
@@ -53,6 +60,7 @@ echo ""
 if [ "$IS_WIN_NATIVE" -eq 1 ]; then
   aviso "Voce parece estar no Git Bash/MSYS. Para a imersao, use o terminal Ubuntu (WSL2)."
   aviso "Guia: https://github.com/parisgroup-ai/imersao-ia-setup/blob/main/docs/WINDOWS.md"
+  aviso "Claude Code direto no Windows? A statusline tem instalador proprio no PowerShell (ver o guia)."
 fi
 
 if [ "$IS_WSL" -eq 1 ] || [ "$IS_LINUX" -eq 1 ]; then
@@ -153,17 +161,22 @@ fi
 echo ""
 echo -e "${BLUE}Statusline:${NC}"
 SL_INSTALL_HINT="curl -fsSL https://raw.githubusercontent.com/parisgroup-ai/imersao-ia-setup/main/scripts/install-statusline.sh | bash"
+if [ "$IS_WIN_NATIVE" -eq 1 ]; then
+  SL_INSTALL_HINT="no PowerShell: [Net.ServicePointManager]::SecurityProtocol = 'Tls12'; irm https://raw.githubusercontent.com/parisgroup-ai/imersao-ia-setup/main/scripts/install-statusline.ps1 | iex"
+fi
 SL_SMOKE_JSON=$(printf '{"model":{"display_name":"x"},"cwd":"%s","workspace":{"current_dir":"%s"},"cost":{"total_cost_usd":0}}' "$HOME" "$HOME")
 # Smoke: exit 0 e saida real (sem jq a statusline imprime '[install jq]' e exit 0)
 _SL_OUT=""
-if command -v claude-statusline >/dev/null 2>&1; then
-  _SL_OUT="$(printf '%s' "$SL_SMOKE_JSON" | claude-statusline 2>/dev/null || true)"
+if [ "$IS_WIN_NATIVE" -eq 1 ] && [ -f "$WIN_SL_DIR/run.sh" ]; then
+  _SL_OUT="$(printf '%s' "$SL_SMOKE_JSON" | bash "$WIN_SL_DIR/run.sh" 2>/dev/null)" || _SL_OUT=""
+elif command -v claude-statusline >/dev/null 2>&1; then
+  _SL_OUT="$(printf '%s' "$SL_SMOKE_JSON" | claude-statusline 2>/dev/null)" || _SL_OUT=""
 fi
 if [ -n "$_SL_OUT" ] && [[ "$_SL_OUT" != *'[install jq]'* ]]; then
   ok "Statusline instalada" "claude-statusline"
-  if [ -f "$HOME/.claude/settings.json" ] && command -v jq >/dev/null 2>&1 && jq -e '.statusLine' "$HOME/.claude/settings.json" >/dev/null 2>&1; then
+  if [ -f "$SL_CONFIG_DIR/settings.json" ] && command -v jq >/dev/null 2>&1 && jq -e '.statusLine' "$SL_CONFIG_DIR/settings.json" >/dev/null 2>&1; then
     ok "Statusline ligada no settings.json"
-  elif [ -f "$HOME/.claude/settings.json" ] && grep -q '"statusLine"' "$HOME/.claude/settings.json" 2>/dev/null; then
+  elif ! command -v jq >/dev/null 2>&1 && [ -f "$SL_CONFIG_DIR/settings.json" ] && grep -q '"statusLine"' "$SL_CONFIG_DIR/settings.json" 2>/dev/null; then
     ok "Statusline ligada no settings.json"
   else
     falta "Statusline NAO ligada" "rode: $SL_INSTALL_HINT"

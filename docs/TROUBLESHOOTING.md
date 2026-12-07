@@ -53,6 +53,12 @@ A statusline da ParisGroup é **core em Mac, WSL e Linux**. No Mac o one-shot in
 
    Isso instala `jq` se faltar, baixa o script público `claude-statusline` e liga o `statusLine` no settings.  
    (O pacote npm `@parisgroup-ai/claude-statusline` no GitHub Packages exige token — **não** use `npm install -g`.)
+
+   **Claude Code direto no Windows, sem WSL?** O comando acima não roda. No PowerShell:
+
+   ```powershell
+   [Net.ServicePointManager]::SecurityProtocol = 'Tls12'; irm https://raw.githubusercontent.com/parisgroup-ai/imersao-ia-setup/main/scripts/install-statusline.ps1 | iex
+   ```
 3. **Confira:**
 
    ```bash
