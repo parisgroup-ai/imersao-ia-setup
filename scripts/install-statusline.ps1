@@ -66,7 +66,7 @@
     }
   }
 
-  function Find-GitBash {
+  function Find-GitBash([string[]]$exclude = @()) {
     $candidates = @()
     if ($env:CLAUDE_CODE_GIT_BASH_PATH) { $candidates += $env:CLAUDE_CODE_GIT_BASH_PATH }
     $savedBash = [Environment]::GetEnvironmentVariable('CLAUDE_CODE_GIT_BASH_PATH', 'User')
@@ -84,8 +84,10 @@
     }
     foreach ($c in ($candidates | Select-Object -Unique)) {
       if ($c -and (Test-Path -LiteralPath $c -PathType Leaf)) {
-        $version = Invoke-Bash $c @('--noprofile', '--norc', '-c', 'echo $BASH_VERSION')
-        if ($version -match '^\d+\.\d+') { return (Resolve-Path -LiteralPath $c).Path }
+        $resolved = (Resolve-Path -LiteralPath $c).Path
+        if ($exclude -contains $resolved) { continue }
+        $version = Invoke-Bash $resolved @('--noprofile', '--norc', '-c', 'uname -s')
+        if ($version -match '^(MINGW(32|64)?|MSYS)_NT-') { return $resolved }
       }
       if ($c -eq $env:CLAUDE_CODE_GIT_BASH_PATH -or $c -eq $savedBash) {
         Say-Info "Git Bash configurado indisponivel: $c. Procurando outra instalacao."
@@ -227,15 +229,19 @@ exec bash "$d/cc-statusline.sh"
 
     # --- smoke real pelo Git Bash ---
     $runnerFwd = To-Fwd (Join-Path $stage 'run.sh')
-    $selftest = Invoke-Bash $bash @($runnerFwd, '--selftest')
-    if ($selftest -ne 'selftest-ok') {
-      Say-Err 'jq' "o jq nao respondeu certo pelo Git Bash (saida: '$selftest'). Mande este erro para o mentor"
-      Finish; return
-    }
     $smokeJson = '{"model":{"display_name":"x"},"cwd":"C:/","workspace":{"current_dir":"C:/"},"cost":{"total_cost_usd":0}}'
-    $smokeOut = Invoke-Bash $bash @($runnerFwd) $smokeJson
-    if (-not $smokeOut -or $smokeOut -match '\[install jq\]') {
-      Say-Err 'smoke' "a statusline nao executou pelo Git Bash (saida: '$smokeOut'). Mande este erro para o mentor"
+    $tried = @()
+    while ($bash) {
+      $selftest = Invoke-Bash $bash @($runnerFwd, '--selftest')
+      if ($selftest -eq 'selftest-ok') {
+        $smokeOut = Invoke-Bash -bash $bash -bashArgs @($runnerFwd) -stdin $smokeJson
+        if ($smokeOut -and $smokeOut -notmatch '\[install jq\]') { break }
+      }
+      $tried += $bash
+      $bash = Find-GitBash -exclude $tried
+    }
+    if (-not $bash) {
+      Say-Err 'smoke' 'nenhum Git Bash conseguiu rodar jq e a barra. Mande este erro para o mentor'
       Finish; return
     }
     $published = @()
