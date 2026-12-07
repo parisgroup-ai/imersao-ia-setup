@@ -165,8 +165,8 @@ O caminho com suporte na imersão é o WSL. Se o seu Claude Code foi instalado *
 ```
 
 O script:
-1. Procura o **Git Bash** (a barra é um script bash). Se faltar, instala o Git para Windows pelo `winget`
-2. Baixa o `jq` e a statusline em `%USERPROFILE%\.claude\statusline-pg\`
+1. Procura o **Git Bash** (a barra é um script bash). Se faltar, tenta instalar o Git pelo `winget` apenas para o usuário atual. Se esse modo estiver indisponível, o instalador orienta a usar o PortableGit.
+2. Baixa o `jq` e a statusline em `%USERPROFILE%\.claude\statusline-pg\` (ou em `statusline-pg` dentro de `CLAUDE_CONFIG_DIR`, quando definida)
 3. Testa a barra, avisa o Claude Code onde está o Git Bash (`CLAUDE_CODE_GIT_BASH_PATH`) e liga no `settings.json` (se já existe uma `statusLine`, ela é preservada)
 
 **Feche todas as janelas do terminal** (e o Claude Code) e abra de novo. Deu certo quando o final mostra `0 erro(s)` e `Statusline pronta.`
