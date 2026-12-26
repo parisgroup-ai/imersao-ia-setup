@@ -156,6 +156,21 @@ Sem Nerd Font os ícones podem virar quadradinhos — a barra ainda funciona. Se
 # ou rode o install de novo depois de instalar uma Nerd Font no host Windows
 ```
 
+### Claude Code direto no Windows (sem WSL)
+
+O caminho com suporte na imersão é o WSL. Se o seu Claude Code foi instalado **direto no Windows** (PowerShell), o comando acima não roda. Use este, no **PowerShell**:
+
+```powershell
+[Net.ServicePointManager]::SecurityProtocol = 'Tls12'; irm https://raw.githubusercontent.com/parisgroup-ai/imersao-ia-setup/main/scripts/install-statusline.ps1 | iex
+```
+
+O script:
+1. Procura o **Git Bash** (a barra é um script bash). Se faltar, tenta instalar o Git pelo `winget` apenas para o usuário atual. Se esse modo estiver indisponível, o instalador orienta a usar o PortableGit.
+2. Baixa o `jq` e a statusline em `%USERPROFILE%\.claude\statusline-pg\` (ou em `statusline-pg` dentro de `CLAUDE_CONFIG_DIR`, quando definida)
+3. Testa a barra, avisa o Claude Code onde está o Git Bash (`CLAUDE_CODE_GIT_BASH_PATH`) e liga no `settings.json` (se já existe uma `statusLine`, ela é preservada)
+
+**Feche todas as janelas do terminal** (e o Claude Code) e abra de novo. Deu certo quando o final mostra `0 erro(s)` e `Statusline pronta.`
+
 ## Passo 6b — Orca (ambiente padrão) + celular
 
 1. No **Windows** (não no Ubuntu), baixe e instale o Orca:  

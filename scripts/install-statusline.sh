@@ -40,7 +40,8 @@ case "$OS_KERNEL" in
     fi
     ;;
   MINGW*|MSYS*|CYGWIN*)
-    erro "Ambiente" "rode no Ubuntu (WSL2), nao no Git Bash/PowerShell. Guia: docs/WINDOWS.md"
+    erro "Ambiente" "rode no Ubuntu (WSL2), nao no Git Bash. Guia: docs/WINDOWS.md"
+    info "Claude Code direto no Windows (sem WSL)? No PowerShell: [Net.ServicePointManager]::SecurityProtocol = 'Tls12'; irm ${REPO_HINT%.sh}.ps1 | iex"
     exit 1
     ;;
   *) PROFILE="$OS_KERNEL" ;;
